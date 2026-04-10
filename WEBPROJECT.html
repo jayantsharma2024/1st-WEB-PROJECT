@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Smart Fitness App</title>
+
+<style>
+body{
+margin:0;
+font-family:Arial;
+background:#0e0e0e;
+color:white;
+}
+
+nav{
+display:flex;
+justify-content:center;
+gap:30px;
+padding:15px;
+background:#111;
+}
+
+nav a{
+color:#00ff99;
+text-decoration:none;
+font-weight:bold;
+cursor:pointer;
+}
+
+.container{
+max-width:420px;
+margin:auto;
+padding:20px;
+}
+
+h1,h2{
+text-align:center;
+color:#00ff99;
+}
+
+.card{
+background:#1b1b1b;
+padding:20px;
+border-radius:16px;
+box-shadow:0 0 15px rgba(0,255,153,.2);
+margin-bottom:25px;
+}
+
+label{
+display:block;
+margin-top:10px;
+color:#ccc;
+}
+
+input,select{
+width:100%;
+margin-top:6px;
+padding:10px;
+border-radius:10px;
+border:none;
+background:#0f0f0f;
+color:white;
+}
+
+button{
+margin-top:15px;
+width:100%;
+padding:12px;
+background:#00ff99;
+border:none;
+border-radius:12px;
+font-weight:bold;
+cursor:pointer;
+}
+
+.note{
+margin-top:12px;
+background:#121212;
+padding:12px;
+border-left:4px solid #00ff99;
+border-radius:10px;
+font-size:13px;
+color:#bbb;
+}
+
+#result,#transformResult{
+margin-top:15px;
+line-height:1.6;
+}
+
+canvas{
+margin-top:15px;
+background:#0f0f0f;
+border-radius:12px;
+}
+</style>
+
+</head>
+
+<body>
+
+<nav>
+<a onclick="showPage('calculator')">Calculator</a>
+<a onclick="showPage('tracker')">Daily Tracker</a>
+</nav>
+
+<div class="container">
+
+<!-- CALCULATOR PAGE -->
+<div id="calculatorPage">
+
+<h1>Calorie Calculator</h1>
+
+<div class="card">
+<label>Age</label>
+<input id="age" type="number">
+
+<label>Height (cm)</label>
+<input id="height" type="number">
+
+<label>Weight (kg)</label>
+<input id="weight" type="number">
+
+<label>Gender</label>
+<select id="gender">
+<option value="male">Male</option>
+<option value="female">Female</option>
+</select>
+
+<label>Activity Level</label>
+<select id="activity">
+<option value="1.2">Sedentary</option>
+<option value="1.375">Light</option>
+<option value="1.55">Moderate</option>
+<option value="1.725">Active</option>
+<option value="1.9">Very Active</option>
+</select>
+
+<div class="note">
+<b>Choose correctly:</b><br>
+Sedentary – no exercise<br>
+Light – 1–3 workouts/week<br>
+Moderate – 3–5 workouts/week<br>
+Active – intense 6 days/week<br>
+Very Active – athlete
+</div>
+
+<button onclick="calcMaintenance()">Calculate Maintenance</button>
+<div id="result"></div>
+</div>
+
+<div class="card">
+<h2>Transformation Guide</h2>
+
+<label>Current Weight (kg)</label>
+<input id="currentWeight" type="number">
+
+<label>Target Weight (kg)</label>
+<input id="targetWeight" type="number">
+
+<label>Duration (weeks)</label>
+<input id="weeks" type="number">
+
+<button onclick="calcTransformation()">Calculate Target Calories</button>
+<div id="transformResult"></div>
+</div>
+
+</div>
+
+<!-- TRACKER PAGE -->
+<div id="trackerPage" style="display:none;">
+
+<h1>Daily Progress</h1>
+
+<div class="card">
+
+<input id="dayWeight" placeholder="Today's Weight (kg)">
+<input id="dayCalories" placeholder="Calories Today">
+
+<button onclick="saveDay()">Save Today</button>
+
+<select onchange="drawGraph(this.value)">
+<option value="7">Last 7 days</option>
+<option value="30">Last 30 days</option>
+<option value="all">All time</option>
+</select>
+
+<canvas id="graph" width="320" height="180"></canvas>
+
+</div>
+
+</div>
+
+</div>
+
+<script>
+let lastMaintenance = 0
+
+function showPage(page){
+document.getElementById("calculatorPage").style.display = page==="calculator" ? "block":"none"
+document.getElementById("trackerPage").style.display = page==="tracker" ? "block":"none"
+}
+
+/* CALCULATOR */
+function calcMaintenance(){
+let age=+ageEl().value
+let h=+heightEl().value
+let w=+weightEl().value
+let g=genderEl().value
+let a=+activityEl().value
+
+if(!age||!h||!w) return alert("Fill all fields")
+
+let bmr = g==="male"
+ ? 10*w + 6.25*h - 5*age + 5
+ : 10*w + 6.25*h - 5*age - 161
+
+lastMaintenance = Math.round(bmr*a)
+
+document.getElementById("result").innerHTML =
+`Maintenance Calories: <b>${lastMaintenance} kcal/day</b>`
+}
+
+function calcTransformation(){
+let cur=+document.getElementById("currentWeight").value
+let target=+document.getElementById("targetWeight").value
+let weeks=+document.getElementById("weeks").value
+
+if(!lastMaintenance) return alert("Calculate maintenance first")
+if(!cur||!target||!weeks) return alert("Fill fields")
+
+let change = target-cur
+let totalCalories = change*7700
+let daily = totalCalories/(weeks*7)
+
+let goalCalories = Math.round(lastMaintenance+daily)
+let mode = change>0 ? "gain" : "lose"
+
+document.getElementById("transformResult").innerHTML =
+`To ${mode} weight and reach ${target}kg:<br>
+Eat about <b>${goalCalories} kcal/day</b>`
+}
+
+/* HELPERS */
+function ageEl(){return document.getElementById("age")}
+function heightEl(){return document.getElementById("height")}
+function weightEl(){return document.getElementById("weight")}
+function genderEl(){return document.getElementById("gender")}
+function activityEl(){return document.getElementById("activity")}
+
+/* TRACKER */
+function saveDay(){
+let w=document.getElementById("dayWeight").value
+let c=document.getElementById("dayCalories").value
+if(!w||!c) return alert("Fill both")
+
+let data=JSON.parse(localStorage.getItem("progress")||"[]")
+
+data.push({
+date:new Date().toLocaleDateString(),
+weight:+w,
+calories:+c
+})
+
+localStorage.setItem("progress",JSON.stringify(data))
+drawGraph(7)
+}
+
+function drawGraph(range){
+let data=JSON.parse(localStorage.getItem("progress")||"[]")
+if(range!=="all") data=data.slice(-range)
+
+let canvas=document.getElementById("graph")
+let ctx=canvas.getContext("2d")
+ctx.clearRect(0,0,320,180)
+
+if(data.length<2) return
+
+let max=Math.max(...data.map(d=>d.weight))
+let min=Math.min(...data.map(d=>d.weight))
+let scale=140/(max-min||1)
+
+ctx.beginPath()
+ctx.moveTo(0,180-(data[0].weight-min)*scale)
+
+data.forEach((d,i)=>{
+let x=i*(320/(data.length-1))
+let y=180-(d.weight-min)*scale
+ctx.lineTo(x,y)
+})
+
+ctx.strokeStyle="#00ff99"
+ctx.lineWidth=2
+ctx.stroke()
+}
+</script>
+
+</body>
+</html>
